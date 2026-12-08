@@ -1,5 +1,5 @@
-// Service Worker สำหรับ PWA U-Nhai (v3 - Force Purge Stale Cache)
-const CACHE_NAME = 'unhai-cache-v3';
+// Service Worker สำหรับ PWA U-Nhai (v2 - Force Purge Stale Cache)
+const CACHE_NAME = 'unhai-cache-v2';
 const ASSETS = [
   './dashboard.html',
   './index.html',
@@ -25,8 +25,9 @@ self.addEventListener('activate', (e) => {
           if (key !== CACHE_NAME) return caches.delete(key);
         })
       );
-    }).then(() => self.clients.claim())
+    })
   );
+  self.clients.claim();
 });
 
 self.addEventListener('fetch', (e) => {
