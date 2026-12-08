@@ -211,12 +211,12 @@
         createNow: "สร้างห้องทันที",
         enterMap: "🗺️ เข้าแผนที่",
         settingsBtn: "⚙️ ตั้งค่า",
-        shareLine: "📤 แชร์เข้า LINE",
+        shareLine: "📤 แชร์ลิงก์ห้อง",
         deleteConfirm: "ต้องการลบห้องนี้ใช่หรือไม่?",
         createdOn: "สร้างเมื่อ:",
         by: "โดย",
         unitRoom: "ห้อง",
-        copied: "คัดลอกลิงก์ห้องเรียบร้อย:\n",
+        copied: "คัดลอกลิงก์ห้องเรียบร้อย (เข้าได้ทันทีไม่ต้องล็อกอิน):\n",
         accTemp: "⚠️ บัญชีชั่วคราว (กดล็อกอินด้านล่าง)",
         accLogged: "● บัญชี:",
         loginLine: "เข้าสู่ระบบด้วย LINE",
@@ -241,12 +241,12 @@
         createNow: "Create Now",
         enterMap: "🗺️ Open Map",
         settingsBtn: "⚙️ Settings",
-        shareLine: "📤 Share to LINE",
+        shareLine: "📤 Share Link",
         deleteConfirm: "Do you want to delete this room?",
         createdOn: "Created:",
         by: "by",
         unitRoom: "Rooms",
-        copied: "Room link copied:\n",
+        copied: "Direct room link copied (No login required):\n",
         accTemp: "⚠️ Temporary Account (Log in below)",
         accLogged: "● Account:",
         loginLine: "Log in with LINE",
@@ -310,26 +310,28 @@
     }
     updateDashboardUI();
 
+    // เข้าใช้งานทันทีในโหมด Guest โดยไม่บังคับล็อกอิน LINE
     async function initDashboardLiff() {
       try {
-        if (typeof liff === "undefined") { renderProjects(); return; }
-        await liff.init({ liffId: MY_LIFF_ID });
-        if (liff.isLoggedIn()) {
-          try {
-            const p = await liff.getProfile();
-            myProfile.userId = p.userId;
-            myProfile.name = p.displayName || myProfile.name;
-            myProfile.avatar = p.pictureUrl || myProfile.avatar;
-            myProfile.provider = "line";
-          } catch(e) {}
-          localStorage.setItem("SQUAD_UID", myProfile.userId);
-          localStorage.setItem("SQUAD_UNAME", myProfile.name);
-          localStorage.setItem("SQUAD_UAVATAR", myProfile.avatar);
-          localStorage.setItem("SQUAD_AUTH_PROVIDER", "line");
-        } else {
-          if (liff.isInClient()) { liff.login(); return; }
+        if (typeof liff !== "undefined") {
+          await liff.init({ liffId: MY_LIFF_ID });
+          if (liff.isLoggedIn()) {
+            try {
+              const p = await liff.getProfile();
+              myProfile.userId = p.userId;
+              myProfile.name = p.displayName || myProfile.name;
+              myProfile.avatar = p.pictureUrl || myProfile.avatar;
+              myProfile.provider = "line";
+            } catch(e) {}
+            localStorage.setItem("SQUAD_UID", myProfile.userId);
+            localStorage.setItem("SQUAD_UNAME", myProfile.name);
+            localStorage.setItem("SQUAD_UAVATAR", myProfile.avatar);
+            localStorage.setItem("SQUAD_AUTH_PROVIDER", "line");
+          }
         }
-      } catch(e) {}
+      } catch(e) {
+        console.warn("LIFF bypassed (Guest Mode active):", e);
+      }
       updateDashboardUI();
       renderProjects();
     }
@@ -404,12 +406,17 @@
         alert(isThai ? "🔒 ห้องนี้ถูกตั้งค่าให้เฉพาะเจ้าของห้องเท่านั้นที่สามารถแชร์ลิงก์ได้" : "🔒 Only room host can share this room link.");
         return;
       }
-      const shareUrl = `https://liff.line.me/${MY_LIFF_ID}?room=${roomId}`;
-      navigator.clipboard.writeText(shareUrl).then(() => {
+      // สร้างลิงก์เว็บตรงเพื่อให้เพื่อนเข้าได้ทันทีโดยไม่ต้องมี LINE
+      const shareUrl = new URL(`LiffMap.html?room=${encodeURIComponent(roomId)}`, window.location.href).href;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          alert(i18n.copied + shareUrl);
+        }).catch(() => {
+          alert(i18n.copied + shareUrl);
+        });
+      } else {
         alert(i18n.copied + shareUrl);
-      }).catch(() => {
-        alert(i18n.copied + shareUrl);
-      });
+      }
     };
 
     window.deleteProject = (index) => {
